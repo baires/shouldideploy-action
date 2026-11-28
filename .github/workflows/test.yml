@@ -7,7 +7,7 @@ on:
 
 jobs:
   friday-should-fail:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     steps:
       - uses: actions/checkout@v4
       - id: check
@@ -27,7 +27,7 @@ jobs:
           fi
 
   tuesday-should-pass:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     steps:
       - uses: actions/checkout@v4
       - id: check
@@ -42,7 +42,7 @@ jobs:
           fi
 
   friday-warn-only:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     steps:
       - uses: actions/checkout@v4
       - id: check
