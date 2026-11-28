@@ -1,0 +1,58 @@
+name: Test action
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  friday-should-fail:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        uses: ./
+        continue-on-error: true
+        with:
+          date: "2024-05-17" # a Friday
+      - name: Assert step failed and outputs are correct
+        run: |
+          if [ "${{ steps.check.outcome }}" != "failure" ]; then
+            echo "Expected step to fail on a Friday"
+            exit 1
+          fi
+          if [ "${{ steps.check.outputs.should-deploy }}" != "false" ]; then
+            echo "Expected should-deploy=false, got ${{ steps.check.outputs.should-deploy }}"
+            exit 1
+          fi
+
+  tuesday-should-pass:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        uses: ./
+        with:
+          date: "2024-05-14" # a Tuesday, morning UTC
+      - name: Assert outputs are correct
+        run: |
+          if [ "${{ steps.check.outputs.should-deploy }}" != "true" ]; then
+            echo "Expected should-deploy=true, got ${{ steps.check.outputs.should-deploy }}"
+            exit 1
+          fi
+
+  friday-warn-only:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        uses: ./
+        with:
+          date: "2024-05-17" # a Friday
+          fail-on-no-deploy: "false"
+      - name: Assert step passed despite no-deploy day
+        run: |
+          if [ "${{ steps.check.outputs.should-deploy }}" != "false" ]; then
+            echo "Expected should-deploy=false, got ${{ steps.check.outputs.should-deploy }}"
+            exit 1
+          fi

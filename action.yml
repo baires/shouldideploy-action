@@ -1,0 +1,76 @@
+name: "Should I Deploy Today"
+description: "Block or warn on PRs/deploys based on whether shouldideploy.today recommends deploying right now"
+author: "shouldideploy.today"
+branding:
+  icon: "zap"
+  color: "red"
+
+inputs:
+  tz:
+    description: "IANA timezone to evaluate (e.g. America/Sao_Paulo). Defaults to UTC."
+    required: false
+    default: ""
+  lang:
+    description: "Language code for the returned reason message (en, es, es-AR, pt). Defaults to en."
+    required: false
+    default: ""
+  date:
+    description: "Override date to evaluate, format YYYY-MM-DD. Defaults to today."
+    required: false
+    default: ""
+  fail-on-no-deploy:
+    description: "Whether to fail the step when shouldideploy.today says not to deploy. Set to 'false' to only warn."
+    required: false
+    default: "true"
+
+outputs:
+  should-deploy:
+    description: "'true' or 'false' — whether shouldideploy.today recommends deploying right now."
+    value: ${{ steps.check.outputs.should-deploy }}
+  reason:
+    description: "The human-readable reason returned by shouldideploy.today."
+    value: ${{ steps.check.outputs.reason }}
+
+runs:
+  using: "composite"
+  steps:
+    - id: check
+      shell: bash
+      run: |
+        set -euo pipefail
+
+        url="https://shouldideploy.today/api"
+        separator="?"
+
+        if [ -n "${{ inputs.tz }}" ]; then
+          url="${url}${separator}tz=$(jq -rn --arg v "${{ inputs.tz }}" '$v|@uri')"
+          separator="&"
+        fi
+        if [ -n "${{ inputs.lang }}" ]; then
+          url="${url}${separator}lang=$(jq -rn --arg v "${{ inputs.lang }}" '$v|@uri')"
+          separator="&"
+        fi
+        if [ -n "${{ inputs.date }}" ]; then
+          url="${url}${separator}date=$(jq -rn --arg v "${{ inputs.date }}" '$v|@uri')"
+          separator="&"
+        fi
+
+        response=$(curl --silent --show-error --fail "$url")
+        echo "Response: $response"
+
+        should_deploy=$(echo "$response" | jq -r '.shouldideploy')
+        reason=$(echo "$response" | jq -r '.message')
+
+        echo "should-deploy=$should_deploy" >> "$GITHUB_OUTPUT"
+        echo "reason=$reason" >> "$GITHUB_OUTPUT"
+
+        if [ "$should_deploy" != "true" ]; then
+          if [ "${{ inputs.fail-on-no-deploy }}" = "false" ]; then
+            echo "::warning::shouldideploy.today says: $reason"
+          else
+            echo "::error::shouldideploy.today says: $reason"
+            exit 1
+          fi
+        else
+          echo "shouldideploy.today says: $reason"
+        fi
