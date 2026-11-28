@@ -58,6 +58,8 @@ jobs:
 
 Add this job as a required status check in your branch protection rules to actually block merges.
 
+> **Note:** GitHub only reruns a required check when the PR is opened, reopened, or gets a new commit — it does not re-evaluate when the clock crosses into (or out of) a no-deploy window. A PR approved on a deploy-safe Thursday can still merge Friday afternoon without rerunning this check, and a check that failed on Friday will stay failed (and keep blocking the merge button) through the weekend until someone pushes a commit or reruns it manually. If you need the window enforced at the moment of merge rather than at the moment of the last push, gate the actual deploy/release job instead of (or in addition to) the PR check.
+
 ### Warn only, don't block
 
 ```yaml
